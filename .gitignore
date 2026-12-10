@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+demo-output/
+proba*/
+custom-output/
+*.sqlite
