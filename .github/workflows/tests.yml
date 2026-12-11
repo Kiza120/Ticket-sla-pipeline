@@ -1,0 +1,59 @@
+name: Pipeline tests
+
+'on':
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pipeline-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.10', '3.12', '3.14']
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Reproduce elapsed and business-hours example reports
+        shell: bash
+        run: |
+          output=$(mktemp -d)
+          trap 'rm -rf -- "$output"' EXIT
+          python pipeline.py demo --rows 100000 --seed 42 --out "$output/elapsed"
+          python pipeline.py run \
+            --input examples/business_hours.csv \
+            --clock business --as-of 2026-03-30T10:00:00+02:00 \
+            --out "$output/business"
+
+          for report in quality.json rejected.csv sla_by_queue.csv; do
+            diff -u "example_output/$report" "$output/elapsed/$report"
+            diff -u "example_business_output/$report" "$output/business/$report"
+          done
+          diff -u example_business_output/sla_clock.json "$output/business/sla_clock.json"
+
+      - name: Verify the dashboard data is up to date
+        run: python docs/dashboard/build_data.py --check
