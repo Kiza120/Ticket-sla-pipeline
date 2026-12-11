@@ -8,6 +8,12 @@ seeded CSV generator -> validation -> SQLite + rejected rows -> SQL report
 
 All demo records are synthetic. The project was developed with AI assistance. It is not a production or distributed data system.
 
+## Explore the dashboard
+
+The [interactive dashboard](https://kiza120.github.io/Ticket-sla-pipeline/dashboard/) visualizes both included synthetic runs. Choose a clock, then filter by queue or priority to compare open warnings and breaches with the closed-ticket SLA rate. The two examples use different datasets; their totals are not a before-and-after comparison.
+
+To view it offline, download the repository and open `docs/dashboard/index.html` in a browser. Use `python docs/dashboard/build_data.py` to refresh the bundled data from the example reports.
+
 ## Run it
 
 Requires Python 3.10+. The default elapsed mode uses only the standard library. Clone or extract the project, then open a terminal in its root folder.
@@ -68,4 +74,12 @@ See [KEZDES_HU.md](KEZDES_HU.md) for a Hungarian walkthrough.
 
 ## Verification
 
+See the [GitHub Actions test runs](https://github.com/Kiza120/Ticket-sla-pipeline/actions/workflows/tests.yml) for the automated run logs. The workflow tests pushes to `main` and pull requests targeting it, regenerates both sample reports, and checks that the dashboard data matches them.
+
+
 Fourteen automated tests cover the original elapsed flow, P4 boundaries and the business clock: exact target, weekends, daylight-saving changes, invalid timestamps, snapshot validation and the example CLI run. A separate local elapsed-mode run checked 1,000,000 input rows: 998,000 accepted, 400 invalid, 1,600 duplicates. The report's group totals matched the accepted count and SQLite's integrity check passed. A volume test on one machine does not demonstrate distributed scalability.
+
+## Possible extensions
+
+- A holiday calendar that explicitly handles weekday holidays and exceptional working days.
+- SLA pauses based on timestamped status changes, for example time spent waiting for a customer response.

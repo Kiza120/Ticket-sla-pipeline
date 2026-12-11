@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An interactive, synthetic service desk SLA report from the Ticket SLA Pipeline portfolio project.">
+  <title>Ticket SLA Monitor</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="data.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to dashboard</a>
+<header><div class="frame header-inner"><span class="brand"><span class="mark" aria-hidden="true">▥</span> Ticket SLA Pipeline</span><a href="https://github.com/Kiza120/Ticket-sla-pipeline">View source ↗</a></div></header>
+<main id="main" class="frame">
+  <section class="intro" aria-labelledby="title">
+    <p class="eyebrow">PORTFOLIO DEMO · SYNTHETIC DATA</p>
+    <h1 id="title">Ticket SLA Monitor</h1>
+    <p>Find queues that need attention and see how often closed tickets met their SLA.</p>
+  </section>
+  <section class="filters" aria-label="Dashboard filters">
+    <label>Report mode <select id="mode"><option value="elapsed">Elapsed time</option><option value="business">Business hours</option></select></label>
+    <label>Queue <select id="queue"></select></label>
+    <label>Priority <select id="priority"></select></label>
+  </section>
+  <p id="context" class="context" aria-live="polite"></p>
+  <noscript><p>This dashboard uses JavaScript to display and filter the sample reports.</p></noscript>
+  <p id="error" role="alert" hidden>Dashboard data is not available. Please reload this page or view the sample reports in the repository.</p>
+  <div id="report" hidden>
+    <p id="summary" class="sr-only" aria-live="polite"></p>
+    <section class="cards" aria-label="Key metrics">
+      <article><h2>Validated tickets</h2><strong id="tickets"></strong><p>In the selected view</p></article>
+      <article><h2>Open breaches</h2><strong id="breaches" class="red"></strong><p>Over the SLA target</p></article>
+      <article><h2>Open at risk</h2><strong id="risk" class="amber"></strong><p>At 80–100% of target</p></article>
+      <article><h2>Closed within SLA</h2><strong id="rate" class="teal"></strong><p id="closed-detail"></p></article>
+    </section>
+    <div class="panels">
+      <section class="panel" aria-labelledby="chart-title">
+        <h2 id="chart-title">Where to act first</h2><p>Open breaches and warnings by queue</p>
+        <div class="legend"><span><i class="swatch red-bg"></i> Breached</span><span><i class="swatch amber-bg"></i> At risk</span></div>
+        <div id="chart"></div>
+      </section>
+      <section class="panel" aria-labelledby="quality-title">
+        <h2 id="quality-title">Input quality</h2><p>Full sample, unaffected by filters</p>
+        <dl id="quality"></dl>
+      </section>
+    </div>
+    <section class="panel details" aria-labelledby="detail-title">
+      <h2 id="detail-title">Queue &amp; priority detail</h2><p>Sorted by open breaches, then open warnings.</p>
+      <div class="scroller" role="region" aria-label="Scrollable ticket results" tabindex="0">
+        <table aria-label="Filtered SLA metrics by queue and priority">
+          <thead><tr><th scope="col">Queue</th><th scope="col">Priority</th><th scope="col">Tickets</th><th scope="col">Open breaches</th><th scope="col">Open at risk</th><th scope="col">Closed SLA</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+<footer class="frame"><p>Python validates the input, SQLite calculates the SLA results, and this dashboard displays the bundled reports. Not a live feed.</p></footer>
+</body>
+</html>
