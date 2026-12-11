@@ -38,7 +38,7 @@ The [interactive dashboard](https://kiza120.github.io/Ticket-sla-pipeline/dashbo
 
 The [ticket-level worklist](https://kiza120.github.io/Ticket-sla-pipeline/dashboard/#escalation) answers **what should I pick up next?** It shows the first eight open, at-risk or breached tickets in the current filters. Priority comes first (P1 before P2/P3/P4); ties within a priority go to the most overdue or nearest SLA, then to ticket ID. Exactly zero minutes left is **due now**, not breached. This is a rule-based snapshot, not a live countdown or a prediction model.
 
-Try **Business hours → Network → P1**: ticket `BH-03` has 12 business minutes remaining. With all filters cleared, it ranks ahead of the already-overdue P4 example, by design. Each CLI run exports the full `escalation_queue.csv`; the public demo only embeds the first eight per queue and priority, enough to reproduce every filter's top eight.
+Try **Business hours → Network → P1**: ticket `BH-03` has 12 business minutes remaining. With all filters cleared, it ranks ahead of the already-overdue P4 example, by design. Each CLI run exports the full `escalation_queue.csv`; the public demo only embeds the first eight per queue and priority, enough to reproduce every filter's top eight. [Download the complete two-ticket business-hours export](docs/dashboard/escalation-sample.csv) to see the CLI output.
 
 To view it offline, download the repository and open `docs/dashboard/index.html` in a browser. Use `python docs/dashboard/build_data.py` to refresh the bundled data from the example reports.
 
@@ -115,7 +115,7 @@ See [KEZDES_HU.md](KEZDES_HU.md) for a Hungarian walkthrough.
 
 ## Verification
 
-See the [GitHub Actions test runs](https://github.com/Kiza120/Ticket-sla-pipeline/actions/workflows/tests.yml) for the automated run logs. The workflow tests pushes to `main` and pull requests targeting it, regenerates both sample reports, and checks that the dashboard data matches them.
+See the [GitHub Actions test runs](https://github.com/Kiza120/Ticket-sla-pipeline/actions/workflows/tests.yml) for the automated run logs. The workflow tests pushes to `main` and pull requests targeting it, regenerates both sample reports, checks the full elapsed escalation export against its [SHA-256 checksum](example_output/escalation_queue.sha256), compares the business-hours export with the downloadable CSV, and checks that the dashboard data matches the samples.
 
 Automated tests cover the original elapsed flow, P4 boundaries and the business clock: exact target, weekends, daylight-saving changes, invalid timestamps, snapshot validation, CLI examples, worklist ranking and exclusions, and configurable-rule boundaries. Browser tests cover import, validation and output parity with the CLI. A separate local elapsed-mode run checked 1,000,000 input rows: 998,000 accepted, 400 invalid, 1,600 duplicates. The report's group totals matched the accepted count and SQLite's integrity check passed. A volume test on one machine does not demonstrate distributed scalability.
 

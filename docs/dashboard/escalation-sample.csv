@@ -1,0 +1,3 @@
+ticket_id,queue,priority,sla_state,measured_minutes,target_minutes,remaining_minutes
+BH-03,Network,P1,at_risk,48,60,12
+BH-05,Devices,P4,breached,2940,2880,-60
