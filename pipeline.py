@@ -7,6 +7,8 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
+from business_clock import BUSINESS_FIELDS, BusinessClock
+
 FIELDS = ("ticket_id", "queue", "priority", "status", "elapsed_minutes")
 QUEUES = ("Access", "Devices", "Network")
 PRIORITY_PROFILES = {"P1": (10, 40), "P2": (30, 160), "P3": (45, 900), "P4": (15, 1800)}
@@ -41,18 +43,25 @@ def generate(path, rows, seed):
                 writer.writerow(last_valid_row)
 
 
-def validate(row):
+def validate(row, clock=None):
     """Return a clean row and no error, or an error code and no row."""
-    if len(row) != len(FIELDS):
+    fields = BUSINESS_FIELDS if clock else FIELDS
+    if len(row) != len(fields):
         return None, "wrong_column_count"
-    ticket, queue, priority, status, duration = (field.strip() for field in row)
+    ticket, queue, priority, status, *values = (field.strip() for field in row)
     if not ticket or not queue:
         return None, "missing_id_or_queue"
     priority, status = priority.upper(), status.lower()
     if priority not in PRIORITIES or status not in STATUSES:
         return None, "unknown_priority_or_status"
+    if clock:
+        try:
+            minutes = clock.measure(status, *values)
+        except ValueError as error:
+            return None, str(error)
+        return (ticket, queue, priority, status, minutes), None
     try:
-        minutes = int(duration)
+        minutes = int(values[0])
     except ValueError:
         return None, "invalid_elapsed_minutes"
     if not 0 <= minutes <= 525600:
@@ -60,13 +69,15 @@ def validate(row):
     return (ticket, queue, priority, status, minutes), None
 
 
-def load_tickets(db, source, rejected):
+def load_tickets(db, source, rejected, clock=None):
     read = accepted = bad = duplicates = 0
     batch = []
-    with source.open(newline="", encoding="utf-8-sig") as file,             rejected.open("w", newline="", encoding="utf-8") as rejected_file, db:
+    fields = BUSINESS_FIELDS if clock else FIELDS
+    with (source.open(newline="", encoding="utf-8-sig") as file,
+          rejected.open("w", newline="", encoding="utf-8") as rejected_file, db):
         reader = csv.reader(file, strict=True)
-        if tuple(next(reader, [])) != FIELDS:
-            raise ValueError(f"CSV header must be: {','.join(FIELDS)}")
+        if tuple(next(reader, [])) != fields:
+            raise ValueError(f"CSV header must be: {','.join(fields)}")
         writer = csv.writer(rejected_file)
         writer.writerow(("csv_line", "ticket_id", "reason"))
 
@@ -85,7 +96,7 @@ def load_tickets(db, source, rejected):
 
         for row in reader:
             read += 1
-            clean, error = validate(row)
+            clean, error = validate(row, clock)
             if error:
                 bad += 1
                 writer.writerow((reader.line_num, row[0] if row else "", error))
@@ -99,15 +110,19 @@ def load_tickets(db, source, rejected):
     return {"read": read, "loaded": accepted, "invalid": bad, "duplicates": duplicates}
 
 
-def run(source, out):
+def run(source, out, clock=None):
     with closing(sqlite3.connect(out / "tickets.sqlite")) as db:
         db.executescript((SQL / "schema.sql").read_text(encoding="utf-8"))
-        counts = load_tickets(db, source, out / "rejected.csv")
+        counts = load_tickets(db, source, out / "rejected.csv", clock)
         with (out / "sla_by_queue.csv").open("w", newline="", encoding="utf-8") as file:
             rows = db.execute((SQL / "report.sql").read_text(encoding="utf-8"))
             writer = csv.writer(file)
             writer.writerow(column[0] for column in rows.description)
             writer.writerows(rows)
+    if clock:
+        (out / "sla_clock.json").write_text(
+            json.dumps(clock.metadata(), indent=2) + "\n", encoding="utf-8"
+        )
     (out / "quality.json").write_text(json.dumps(counts, indent=2) + "\n", encoding="utf-8")
     return counts
 
@@ -120,6 +135,9 @@ def main():
     demo.add_argument("--seed", type=int, default=42)
     analyse = commands.add_parser("run", help="process an existing CSV")
     analyse.add_argument("--input", type=Path, required=True)
+    analyse.add_argument("--clock", choices=("elapsed", "business"), default="elapsed")
+    analyse.add_argument("--timezone", help="business timezone (default: Europe/Budapest)")
+    analyse.add_argument("--as-of", help="required business snapshot timestamp with offset")
     for command in (demo, analyse):
         command.add_argument("--out", type=Path, required=True,
                              help="new or empty folder for results")
@@ -128,6 +146,17 @@ def main():
         parser.error("--rows must be positive")
     if args.command == "run" and not args.input.is_file():
         parser.error("--input must point to a CSV file")
+    clock = None
+    if args.command == "run":
+        if args.clock == "business":
+            if not args.as_of:
+                parser.error("--clock business requires --as-of")
+            try:
+                clock = BusinessClock.from_options(args.timezone or "Europe/Budapest", args.as_of)
+            except ValueError as error:
+                parser.error(str(error))
+        elif args.as_of is not None or args.timezone is not None:
+            parser.error("--as-of and --timezone require --clock business")
     try:
         args.out.mkdir(parents=True, exist_ok=True)
         if any(args.out.iterdir()):
@@ -137,7 +166,7 @@ def main():
             generate(source, args.rows, args.seed)
         else:
             source = args.input
-        counts = run(source, args.out)
+        counts = run(source, args.out, clock)
     except (OSError, sqlite3.Error, csv.Error, ValueError) as error:
         parser.exit(1, f"Pipeline failed: {error}\nChoose a fresh output folder before retrying.\n")
     print(json.dumps(counts))

@@ -1,0 +1,17 @@
+{
+  "clock": "business",
+  "timezone": "Europe/Budapest",
+  "workdays": [
+    "Mon",
+    "Tue",
+    "Wed",
+    "Thu",
+    "Fri"
+  ],
+  "shift_start": "09:00",
+  "shift_end": "17:00",
+  "public_holidays_excluded": false,
+  "as_of_utc": "2026-03-30T08:00:00+00:00",
+  "max_ticket_span_days": 366,
+  "sqlite_minutes_column": "elapsed_minutes"
+}

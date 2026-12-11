@@ -23,4 +23,14 @@ A P4 prioritás célideje 48 óra, vagyis 2880 perc. Nyitott jegynél 2303 perc 
 
 Nyisd meg a `sql/schema.sql` fájlt és keresd meg a `CASE priority` részt. A célidőből és az eltelt percekből ez a nézet számolja ki a jegy állapotát. A `sql/report.sql` már ezt az állapotot összesíti.
 
+## 4. Próbáld ki a munkaidős SLA-t
+
+```text
+python pipeline.py run --input examples/business_hours.csv --out munkaidos-proba --clock business --as-of 2026-03-30T10:00:00+02:00
+```
+
+Alapbeállítás: hétfőtől péntekig 09:00–17:00, budapesti idő szerint. Az éjszakák és hétvégék nem, a hétköznapra eső munkaszüneti napok viszont beleszámítanak. A nyitott jegyeket a megadott időpontig, a lezártakat a zárásig méri. A bemeneti időpontokban add meg az UTC-eltolást (például `+02:00` vagy `Z`); nyitott jegynél a zárás mező maradjon üres. Más időzónát a `--timezone` kapcsolóval választhatsz. Windows alatt a budapesti időzónához szükség lehet a `tzdata` csomagra.
+
+A mintában péntek 16:30 és hétfő 09:30 között **60 munkaidős perc** telik el: 30 pénteken és 30 hétfőn. Ez éppen belefér a P1 célidejébe; hétfő 09:31-kor zárva már túllépés. Nézd meg az [összesítést](example_business_output/sla_by_queue.csv) és az [óramód beállításait](example_business_output/sla_clock.json). A P4 cél ebben a módban hat teljes, nyolcórás műszak.
+
 **Interjúra:** mondd el, miért külön számoljuk a nyitott túllépéseket és a lezárt jegyek SLA-arányát. A program fiktív adatokon fut, és AI segítségével készült; a bemutatón azt emeld ki, amit magad is lefuttattál és ellenőriztél.

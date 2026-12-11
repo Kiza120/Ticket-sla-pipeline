@@ -1,0 +1,7 @@
+ticket_id,queue,priority,status,opened_at,closed_at
+BH-01,Network,P1,closed,2026-03-27T16:30:00+01:00,2026-03-30T09:30:00+02:00
+BH-02,Network,P1,closed,2026-03-27T16:30:00+01:00,2026-03-30T09:31:00+02:00
+BH-03,Network,P1,open,2026-03-30T09:12:00+02:00,
+BH-04,Access,P2,open,2026-03-28T15:00:00+01:00,
+BH-05,Devices,P4,open,2026-03-20T09:00:00+01:00,
+BH-06,Devices,P4,closed,2026-03-20T09:00:00+01:00,2026-03-27T17:00:00+01:00
