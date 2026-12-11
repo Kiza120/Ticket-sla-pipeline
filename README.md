@@ -12,6 +12,12 @@ All demo records are synthetic. The project was developed with AI assistance. It
 
 The [interactive dashboard](https://kiza120.github.io/Ticket-sla-pipeline/dashboard/) visualizes both included synthetic runs. Choose a clock, then filter by queue or priority to compare open warnings and breaches with the closed-ticket SLA rate. The two examples use different datasets; their totals are not a before-and-after comparison.
 
+### Escalation queue
+
+The [ticket-level worklist](https://kiza120.github.io/Ticket-sla-pipeline/dashboard/#escalation) answers **what should I pick up next?** It shows the first eight open, at-risk or breached tickets in the current filters. Priority comes first (P1 before P2/P3/P4); ties within a priority go to the most overdue or nearest SLA, then to ticket ID. Exactly zero minutes left is **due now**, not breached. This is a rule-based snapshot, not a live countdown or a prediction model.
+
+Try **Business hours → Network → P1**: ticket `BH-03` has 12 business minutes remaining. With all filters cleared, it ranks ahead of the already-overdue P4 example, by design. Each CLI run exports the full `escalation_queue.csv`; the public demo only embeds the first eight per queue and priority, enough to reproduce every filter's top eight.
+
 To view it offline, download the repository and open `docs/dashboard/index.html` in a browser. Use `python docs/dashboard/build_data.py` to refresh the bundled data from the example reports.
 
 ## Run it
@@ -52,6 +58,7 @@ python pipeline.py run --input examples/business_hours.csv --out business-output
 | --- | --- |
 | `quality.json` | Reconciliation: read = loaded + invalid + duplicates |
 | `rejected.csv` | Original CSV line, ticket ID and rejection reason |
+| `escalation_queue.csv` | Open tickets at risk or breached, with measured, target and signed remaining minutes |
 | `sla_by_queue.csv` | Queue and priority counts, current breaches, open warnings, closed-ticket SLA rate |
 | `tickets.sqlite` | Validated records and the SQL view with SLA classification |
 
@@ -77,7 +84,7 @@ See [KEZDES_HU.md](KEZDES_HU.md) for a Hungarian walkthrough.
 See the [GitHub Actions test runs](https://github.com/Kiza120/Ticket-sla-pipeline/actions/workflows/tests.yml) for the automated run logs. The workflow tests pushes to `main` and pull requests targeting it, regenerates both sample reports, and checks that the dashboard data matches them.
 
 
-Fourteen automated tests cover the original elapsed flow, P4 boundaries and the business clock: exact target, weekends, daylight-saving changes, invalid timestamps, snapshot validation and the example CLI run. A separate local elapsed-mode run checked 1,000,000 input rows: 998,000 accepted, 400 invalid, 1,600 duplicates. The report's group totals matched the accepted count and SQLite's integrity check passed. A volume test on one machine does not demonstrate distributed scalability.
+Seventeen automated tests cover the original elapsed flow, P4 boundaries and the business clock: exact target, weekends, daylight-saving changes, invalid timestamps, snapshot validation, CLI examples, and worklist ranking and exclusions. A separate local elapsed-mode run checked 1,000,000 input rows: 998,000 accepted, 400 invalid, 1,600 duplicates. The report's group totals matched the accepted count and SQLite's integrity check passed. A volume test on one machine does not demonstrate distributed scalability.
 
 ## Possible extensions
 

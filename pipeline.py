@@ -114,11 +114,15 @@ def run(source, out, clock=None):
     with closing(sqlite3.connect(out / "tickets.sqlite")) as db:
         db.executescript((SQL / "schema.sql").read_text(encoding="utf-8"))
         counts = load_tickets(db, source, out / "rejected.csv", clock)
-        with (out / "sla_by_queue.csv").open("w", newline="", encoding="utf-8") as file:
-            rows = db.execute((SQL / "report.sql").read_text(encoding="utf-8"))
-            writer = csv.writer(file)
-            writer.writerow(column[0] for column in rows.description)
-            writer.writerows(rows)
+        for filename, query in (
+            ("sla_by_queue.csv", "report.sql"),
+            ("escalation_queue.csv", "escalation.sql"),
+        ):
+            with (out / filename).open("w", newline="", encoding="utf-8") as file:
+                rows = db.execute((SQL / query).read_text(encoding="utf-8"))
+                writer = csv.writer(file)
+                writer.writerow(column[0] for column in rows.description)
+                writer.writerows(rows)
     if clock:
         (out / "sla_clock.json").write_text(
             json.dumps(clock.metadata(), indent=2) + "\n", encoding="utf-8"

@@ -12,7 +12,8 @@
     return node;
   };
   const modes = window.SLA_DATA;
-  if (!modes || !modes.elapsed || !modes.business) {
+  const worklist = window.SLA_QUEUE;
+  if (!modes || !modes.elapsed || !modes.business || !worklist) {
     get("error").hidden = false;
     return;
   }
@@ -27,6 +28,32 @@
     }
   }
   const sum = (rows, key) => rows.reduce((a, r) => a + r[key], 0);
+  function paintWorklist(mode, total) {
+    const rows = worklist.samples[mode].filter(([, queue, priority]) =>
+      (!get("queue").value || get("queue").value === queue) &&
+      (!get("priority").value || get("priority").value === priority)
+    ).slice(0, worklist.limit);
+    set("worklist-count", total ? `Showing ${rows.length} of ${count(total)} open escalations` : "No open escalations in this view");
+    set("worklist-clock", mode === "business" ?
+      "Business minutes at the sample snapshot. This is not a running countdown." :
+      "Elapsed minutes from the synthetic report. This is not a running countdown.");
+    const table = rows.map(([id, queue, priority, remaining], index) => {
+      const row = make("tr"), stateCell = make("td");
+      const state = remaining < 0 ? ["Breached","late"] : remaining === 0 ? ["Due now","due"] : ["At risk","risk"];
+      const balance = remaining < 0 ? `${count(-remaining)} min overdue` : remaining === 0 ? "0 min" : `${count(remaining)} min left`;
+      stateCell.append(make("span", state[0], `worklist-state ${state[1]}`));
+      const ticket = make("th", id, "ticket-id");
+      ticket.scope = "row";
+      row.append(make("td", index + 1), ticket, make("td", queue), make("td", priority),
+                 stateCell, make("td", balance, "sla-balance"));
+      return row;
+    });
+    if (!table.length) {
+      const row = make("tr"), cell = make("td", "No open tickets are at risk or breached for these filters.");
+      cell.colSpan = 6; row.append(cell); table.push(row);
+    }
+    get("worklist-rows").replaceChildren(...table);
+  }
   function paint() {
     const isBusiness = get("mode").value === "business";
     const source = modes[get("mode").value];
@@ -42,7 +69,8 @@
     const rate = closed ? pct(100 * met / closed) : "—";
     set("tickets",count(tickets));set("breaches",count(breach));set("risk",count(risk));set("rate",rate);
     set("closed-detail",closed ? `${count(met)} of ${count(closed)} closed tickets` : "No closed tickets");
-    set("summary", `${count(tickets)} tickets; ${count(breach)} open breaches; ${count(risk)} open at risk; ${closed ? rate + " of closed tickets within SLA" : "no closed tickets"}.`);
+    set("summary", `${count(tickets)} tickets; ${count(breach)} open ${breach === 1 ? "breach" : "breaches"}; ${count(risk)} open at risk; ${closed ? rate + " of closed tickets within SLA" : "no closed tickets"}.`);
+    paintWorklist(get("mode").value, breach + risk);
     get("quality").replaceChildren(...[
       ["Rows read","read"],["Validated","loaded"],["Invalid","invalid"],["Duplicate IDs","duplicates"]
     ].map(([label,key]) => { const d = make("div"); d.append(make("dt",label),make("dd",count(source.quality[key])));return d; }));

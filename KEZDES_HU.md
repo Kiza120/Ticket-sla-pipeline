@@ -34,3 +34,7 @@ Alapbeállítás: hétfőtől péntekig 09:00–17:00, budapesti idő szerint. A
 A mintában péntek 16:30 és hétfő 09:30 között **60 munkaidős perc** telik el: 30 pénteken és 30 hétfőn. Ez éppen belefér a P1 célidejébe; hétfő 09:31-kor zárva már túllépés. Nézd meg az [összesítést](example_business_output/sla_by_queue.csv) és az [óramód beállításait](example_business_output/sla_clock.json). A P4 cél ebben a módban hat teljes, nyolcórás műszak.
 
 **Interjúra:** mondd el, miért külön számoljuk a nyitott túllépéseket és a lezárt jegyek SLA-arányát. A program fiktív adatokon fut, és AI segítségével készült; a bemutatón azt emeld ki, amit magad is lefuttattál és ellenőriztél.
+
+## Eszkalációs lista
+
+Az [élő demóban](https://kiza120.github.io/Ticket-sla-pipeline/dashboard/#escalation) válaszd a **Business hours → Network → P1** szűrést. A BH-03 jegynek 12 munkaidei perce maradt. Csak nyitott, veszélyben lévő vagy túllépett jegyek kerülnek ide. Először a prioritás számít, azon belül pedig a határidő: a legrégebben lejárt jegy előrébb kerül. A nulla perc nem túllépés. Ez a mintafutás pillanatképe, nem élő visszaszámlálás. A teljes lista a saját futás `escalation_queue.csv` fájljában van.

@@ -7,6 +7,7 @@
   <title>Ticket SLA Monitor</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="data.js"></script>
+  <script defer src="escalation-data.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -16,7 +17,7 @@
   <section class="intro" aria-labelledby="title">
     <p class="eyebrow">PORTFOLIO DEMO · SYNTHETIC DATA</p>
     <h1 id="title">Ticket SLA Monitor</h1>
-    <p>Find queues that need attention and see how often closed tickets met their SLA.</p>
+    <p>Find the open tickets to handle next and see how often closed tickets met their SLA.</p>
   </section>
   <section class="filters" aria-label="Dashboard filters">
     <label>Report mode <select id="mode"><option value="elapsed">Elapsed time</option><option value="business">Business hours</option></select></label>
@@ -34,9 +35,24 @@
       <article><h2>Open at risk</h2><strong id="risk" class="amber"></strong><p>At 80–100% of target</p></article>
       <article><h2>Closed within SLA</h2><strong id="rate" class="teal"></strong><p id="closed-detail"></p></article>
     </section>
+    <section class="panel worklist" id="escalation" aria-labelledby="escalation-title">
+      <div class="worklist-head">
+        <div><p class="eyebrow">QUEUE MANAGER WORKLIST</p>
+        <h2 id="escalation-title">Escalation queue</h2></div>
+        <p id="worklist-count" class="worklist-count" aria-live="polite"></p>
+      </div>
+      <p>Open tickets only. Highest priority comes first (P1 → P4). Within each priority, the most overdue tickets come first, followed by those closest to the limit.</p>
+      <p class="worklist-note" id="worklist-clock"></p>
+      <div class="scroller" role="region" aria-label="Scrollable escalation worklist" tabindex="0">
+        <table aria-label="Ranked tickets to handle next">
+          <thead><tr><th scope="col">Rank</th><th scope="col">Ticket</th><th scope="col">Queue</th><th scope="col">Priority</th><th scope="col">SLA status</th><th scope="col">SLA balance</th></tr></thead>
+          <tbody id="worklist-rows"></tbody>
+        </table>
+      </div>
+    </section>
     <div class="panels">
       <section class="panel" aria-labelledby="chart-title">
-        <h2 id="chart-title">Where to act first</h2><p>Open breaches and warnings by queue</p>
+        <h2 id="chart-title">Open workload by queue</h2><p>Open breaches and warnings by queue</p>
         <div class="legend"><span><i class="swatch red-bg"></i> Breached</span><span><i class="swatch amber-bg"></i> At risk</span></div>
         <div id="chart"></div>
       </section>
