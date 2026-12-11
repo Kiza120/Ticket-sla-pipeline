@@ -8,11 +8,11 @@ from contextlib import closing
 from pathlib import Path
 
 from business_clock import BUSINESS_FIELDS, BusinessClock
+from sla_rules import DEFAULT_RULES, MAX_TARGET_MINUTES, PRIORITIES, load_rules
 
 FIELDS = ("ticket_id", "queue", "priority", "status", "elapsed_minutes")
 QUEUES = ("Access", "Devices", "Network")
 PRIORITY_PROFILES = {"P1": (10, 40), "P2": (30, 160), "P3": (45, 900), "P4": (15, 1800)}
-PRIORITIES = tuple(PRIORITY_PROFILES)
 PRIORITY_WEIGHTS = tuple(weight for weight, _ in PRIORITY_PROFILES.values())
 STATUSES = ("open", "closed")
 SQL = Path(__file__).resolve().parent / "sql"
@@ -38,7 +38,7 @@ def generate(path, rows, seed):
                 # Plant a slightly slower Network workload so the report has a story.
                 _, typical = PRIORITY_PROFILES[priority]
                 multiplier = 1.4 if queue == "Network" else 1.0
-                minutes = min(525600, int(rng.expovariate(1 / (typical * multiplier))))
+                minutes = min(MAX_TARGET_MINUTES, int(rng.expovariate(1 / (typical * multiplier))))
                 last_valid_row = (f"T{n:08}", queue, priority, status, minutes)
                 writer.writerow(last_valid_row)
 
@@ -64,7 +64,7 @@ def validate(row, clock=None):
         minutes = int(values[0])
     except ValueError:
         return None, "invalid_elapsed_minutes"
-    if not 0 <= minutes <= 525600:
+    if not 0 <= minutes <= MAX_TARGET_MINUTES:
         return None, "invalid_elapsed_minutes"
     return (ticket, queue, priority, status, minutes), None
 
@@ -110,9 +110,12 @@ def load_tickets(db, source, rejected, clock=None):
     return {"read": read, "loaded": accepted, "invalid": bad, "duplicates": duplicates}
 
 
-def run(source, out, clock=None):
+def run(source, out, clock=None, rules=DEFAULT_RULES):
+    custom_rules = rules != DEFAULT_RULES
     with closing(sqlite3.connect(out / "tickets.sqlite")) as db:
         db.executescript((SQL / "schema.sql").read_text(encoding="utf-8"))
+        with db:
+            db.executemany("INSERT INTO sla_rules VALUES (?, ?, ?)", rules.sql_rows())
         counts = load_tickets(db, source, out / "rejected.csv", clock)
         for filename, query in (
             ("sla_by_queue.csv", "report.sql"),
@@ -126,6 +129,10 @@ def run(source, out, clock=None):
     if clock:
         (out / "sla_clock.json").write_text(
             json.dumps(clock.metadata(), indent=2) + "\n", encoding="utf-8"
+        )
+    if custom_rules:
+        (out / "sla_rules.json").write_text(
+            json.dumps(rules.metadata(), indent=2) + "\n", encoding="utf-8"
         )
     (out / "quality.json").write_text(json.dumps(counts, indent=2) + "\n", encoding="utf-8")
     return counts
@@ -143,6 +150,8 @@ def main():
     analyse.add_argument("--timezone", help="business timezone (default: Europe/Budapest)")
     analyse.add_argument("--as-of", help="required business snapshot timestamp with offset")
     for command in (demo, analyse):
+        command.add_argument("--rules", type=Path,
+                             help="JSON file with P1–P4 targets and warning percent")
         command.add_argument("--out", type=Path, required=True,
                              help="new or empty folder for results")
     args = parser.parse_args()
@@ -162,6 +171,10 @@ def main():
         elif args.as_of is not None or args.timezone is not None:
             parser.error("--as-of and --timezone require --clock business")
     try:
+        rules = load_rules(args.rules) if args.rules is not None else DEFAULT_RULES
+    except ValueError as error:
+        parser.error(str(error))
+    try:
         args.out.mkdir(parents=True, exist_ok=True)
         if any(args.out.iterdir()):
             parser.error("--out must be empty; results are never overwritten")
@@ -170,7 +183,7 @@ def main():
             generate(source, args.rows, args.seed)
         else:
             source = args.input
-        counts = run(source, args.out, clock)
+        counts = run(source, args.out, clock, rules)
     except (OSError, sqlite3.Error, csv.Error, ValueError) as error:
         parser.exit(1, f"Pipeline failed: {error}\nChoose a fresh output folder before retrying.\n")
     print(json.dumps(counts))

@@ -6,22 +6,20 @@ CREATE TABLE tickets (
     elapsed_minutes INTEGER NOT NULL CHECK (elapsed_minutes >= 0)
 );
 
+-- Populated from effective rules (defaults or CLI configuration) before load.
+CREATE TABLE sla_rules (
+    priority TEXT PRIMARY KEY NOT NULL CHECK (priority IN ('P1', 'P2', 'P3', 'P4')),
+    target_minutes INTEGER NOT NULL CHECK (target_minutes BETWEEN 1 AND 525600),
+    warning_percent INTEGER NOT NULL CHECK (warning_percent BETWEEN 1 AND 100)
+);
+
 CREATE VIEW ticket_sla AS
-WITH with_targets AS (
-    SELECT *,
-        CASE priority
-            WHEN 'P1' THEN 60
-            WHEN 'P2' THEN 240
-            WHEN 'P3' THEN 1440
-            WHEN 'P4' THEN 2880
-        END AS target_minutes
-    FROM tickets
-)
-SELECT *,
+SELECT tickets.*, rules.target_minutes,
     CASE
-        WHEN elapsed_minutes > target_minutes THEN 'breached'
-        WHEN status = 'open' AND elapsed_minutes * 5 >= target_minutes * 4
-            THEN 'at_risk'
+        WHEN elapsed_minutes > rules.target_minutes THEN 'breached'
+        WHEN status = 'open' AND elapsed_minutes * 100
+            >= rules.target_minutes * rules.warning_percent THEN 'at_risk'
         ELSE 'within_sla'
     END AS sla_state
-FROM with_targets;
+FROM tickets
+JOIN sla_rules AS rules USING (priority);

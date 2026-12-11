@@ -38,3 +38,7 @@ A mintában péntek 16:30 és hétfő 09:30 között **60 munkaidős perc** teli
 ## Eszkalációs lista
 
 Az [élő demóban](https://kiza120.github.io/Ticket-sla-pipeline/dashboard/#escalation) válaszd a **Business hours → Network → P1** szűrést. A BH-03 jegynek 12 munkaidei perce maradt. Csak nyitott, veszélyben lévő vagy túllépett jegyek kerülnek ide. Először a prioritás számít, azon belül pedig a határidő: a legrégebben lejárt jegy előrébb kerül. A nulla perc nem túllépés. Ez a mintafutás pillanatképe, nem élő visszaszámlálás. A teljes lista a saját futás `escalation_queue.csv` fájljában van.
+
+## Saját CSV és célidők a v1.0-ban
+
+A [dashboardon](https://kiza120.github.io/Ticket-sla-pipeline/dashboard/) töltsd be a fiktív minta CSV-t, vagy válassz saját, eltelt perceket tartalmazó CSV-t. A fájlt helyben a böngésző dolgozza fel, nem küldi szerverre. A P1–P4 célidőt és a figyelmeztetési százalékot átírhatod; a beépített minták eredménye változatlan. Az időbélyeges, munkaidő szerinti feldolgozás a Python-parancssorban érhető el. A `--rules examples/custom_sla_rules.json` opcióval ott is saját szabályokat használhatsz.

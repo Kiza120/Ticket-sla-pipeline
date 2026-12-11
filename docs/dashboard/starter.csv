@@ -1,0 +1,7 @@
+ticket_id,queue,priority,status,elapsed_minutes
+P1-BREACH,Network,P1,open,82
+P1-DUE,Network,P1,open,60
+P1-WATCH,Network,P1,open,48
+P2-MET,Access,P2,closed,240
+P2-LATE,Access,P2,closed,241
+P3-OPEN,Devices,P3,open,500

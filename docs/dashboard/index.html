@@ -2,12 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="An interactive, synthetic service desk SLA report from the Ticket SLA Pipeline portfolio project.">
   <title>Ticket SLA Monitor</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="data.js"></script>
   <script defer src="escalation-data.js"></script>
+  <script defer src="import.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -15,12 +17,35 @@
 <header><div class="frame header-inner"><span class="brand"><span class="mark" aria-hidden="true">▥</span> Ticket SLA Pipeline</span><a href="https://github.com/Kiza120/Ticket-sla-pipeline">View source ↗</a></div></header>
 <main id="main" class="frame">
   <section class="intro" aria-labelledby="title">
-    <p class="eyebrow">PORTFOLIO DEMO · SYNTHETIC DATA</p>
+    <p class="eyebrow">SLA INTELLIGENCE · PORTFOLIO v1.0</p>
     <h1 id="title">Ticket SLA Monitor</h1>
     <p>Find the open tickets to handle next and see how often closed tickets met their SLA.</p>
   </section>
+  <details class="panel local-tools">
+    <summary>Import a local CSV and customize SLA rules</summary>
+    <p>For elapsed-time tickets only. Reads the file in this browser without uploading or saving it. Reloading clears the file and settings. Limits: 1 MiB and 10,000 data rows.</p>
+    <p>Use a UTF-8 comma-separated file with this exact header: <code>ticket_id,queue,priority,status,elapsed_minutes</code>. <a href="starter.csv" download>Download the synthetic starter CSV</a>.</p>
+    <div class="local-actions"><label>Elapsed-ticket CSV <input id="csv-file" type="file" accept=".csv,text/csv,text/plain"></label><button id="try-starter" type="button">Try starter CSV</button><button id="clear-import" type="button" disabled>Clear local file</button></div>
+    <p id="import-status" role="status" aria-live="polite"></p>
+    <p id="import-error" class="red" role="alert" hidden></p>
+    <form id="rule-form" novalidate>
+      <fieldset id="rule-fields" disabled>
+        <legend>Rules for your imported CSV</legend>
+        <p>Targets are elapsed minutes. An open ticket exactly at its target is due now; a closed ticket exactly at target met its SLA. The demo reports always keep their published rules.</p>
+        <div class="rule-grid">
+          <label>P1 target <input id="rule-P1" type="number" min="1" max="525600" step="1" required value="60"></label>
+          <label>P2 target <input id="rule-P2" type="number" min="1" max="525600" step="1" required value="240"></label>
+          <label>P3 target <input id="rule-P3" type="number" min="1" max="525600" step="1" required value="1440"></label>
+          <label>P4 target <input id="rule-P4" type="number" min="1" max="525600" step="1" required value="2880"></label>
+          <label>Warning % <input id="rule-warning" type="number" min="1" max="100" step="1" required value="80"></label>
+        </div>
+        <div class="local-actions"><button type="submit">Apply rules</button><button type="button" id="reset-rules">Reset defaults</button></div>
+        <p id="rule-error" class="red" role="alert" hidden></p>
+      </fieldset>
+    </form>
+  </details>
   <section class="filters" aria-label="Dashboard filters">
-    <label>Report mode <select id="mode"><option value="elapsed">Elapsed time</option><option value="business">Business hours</option></select></label>
+    <label>Report mode <select id="mode"><option value="elapsed">Elapsed time (demo)</option><option value="business">Business hours (demo)</option><option value="imported" disabled>Local CSV (elapsed)</option></select></label>
     <label>Queue <select id="queue"></select></label>
     <label>Priority <select id="priority"></select></label>
   </section>
@@ -32,7 +57,7 @@
     <section class="cards" aria-label="Key metrics">
       <article><h2>Validated tickets</h2><strong id="tickets"></strong><p>In the selected view</p></article>
       <article><h2>Open breaches</h2><strong id="breaches" class="red"></strong><p>Over the SLA target</p></article>
-      <article><h2>Open at risk</h2><strong id="risk" class="amber"></strong><p>At 80–100% of target</p></article>
+      <article><h2>Open at risk</h2><strong id="risk" class="amber"></strong><p id="risk-detail">At 80–100% of target</p></article>
       <article><h2>Closed within SLA</h2><strong id="rate" class="teal"></strong><p id="closed-detail"></p></article>
     </section>
     <section class="panel worklist" id="escalation" aria-labelledby="escalation-title">
@@ -57,12 +82,12 @@
         <div id="chart"></div>
       </section>
       <section class="panel" aria-labelledby="quality-title">
-        <h2 id="quality-title">Input quality</h2><p>Full sample, unaffected by filters</p>
+        <h2 id="quality-title">Input quality</h2><p>Full input, unaffected by filters</p>
         <dl id="quality"></dl>
       </section>
     </div>
     <section class="panel details" aria-labelledby="detail-title">
-      <h2 id="detail-title">Queue &amp; priority detail</h2><p>Sorted by open breaches, then open warnings.</p>
+      <h2 id="detail-title">Queue &amp; priority detail</h2><p>Sorted by open breaches, then open warnings.</p><p id="group-limit" hidden></p>
       <div class="scroller" role="region" aria-label="Scrollable ticket results" tabindex="0">
         <table aria-label="Filtered SLA metrics by queue and priority">
           <thead><tr><th scope="col">Queue</th><th scope="col">Priority</th><th scope="col">Tickets</th><th scope="col">Open breaches</th><th scope="col">Open at risk</th><th scope="col">Closed SLA</th></tr></thead>
@@ -72,6 +97,6 @@
     </section>
   </div>
 </main>
-<footer class="frame"><p>Python validates the input, SQLite calculates the SLA results, and this dashboard displays the bundled reports. Not a live feed.</p></footer>
+<footer class="frame"><p>Python validates the input, SQLite calculates the SLA results, and this dashboard displays the bundled reports. Local CSV import uses equivalent elapsed-time calculations in your browser. Not a live feed.</p></footer>
 </body>
 </html>

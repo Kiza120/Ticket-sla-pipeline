@@ -52,3 +52,18 @@ footer{padding:1rem 0 1.55rem;font-size:.82rem}
 .worklist-state.due{color:#fde6ae;background:#644a2c}
 .worklist-state.risk{color:#fff4c4;background:#443b2e}
 .sla-balance{font-variant-numeric:tabular-nums;white-space:nowrap}
+.local-tools{margin:0 0 .85rem}
+.local-tools summary{cursor:pointer;font-weight:750}
+.local-tools summary:focus-visible,.local-tools input:focus-visible,.local-tools button:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+.local-tools p{margin:.45rem 0}
+.local-tools code{color:var(--text);overflow-wrap:anywhere}
+.local-actions{display:flex;align-items:end;flex-wrap:wrap;gap:.55rem;margin:.75rem 0 .3rem}
+.local-actions label{min-width:0}
+.local-tools input,.local-tools button{border:1px solid var(--line);border-radius:.5rem;padding:.45rem .6rem;background:var(--bg);color:var(--text);font:inherit}
+.local-tools input{width:100%;min-width:0}
+.local-tools button{cursor:pointer}
+.local-tools button:disabled,.local-tools fieldset:disabled{opacity:.63;cursor:default}
+.local-tools fieldset{margin:.65rem 0 0;min-width:0;border:1px solid var(--line);border-radius:.6rem;padding:.6rem}
+.local-tools legend{font-size:.87rem;font-weight:750}
+.rule-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.45rem}
+@media(max-width:640px){.rule-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
